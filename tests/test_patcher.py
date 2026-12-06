@@ -251,13 +251,24 @@ class PatcherTests(unittest.TestCase):
         active.parent.mkdir(parents=True)
         active.write_bytes(self.original)
         (managed / "active.json").write_text(json.dumps({"releaseId": release_id}))
+        short_path = ctypes.windll.kernel32.GetShortPathNameW
+        short_path.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint32]
+        short_path.restype = ctypes.c_uint32
+        buffer = ctypes.create_unicode_buffer(32768)
+        length = short_path(str(t3), buffer, len(buffer))
+        self.assertGreater(length, 0)
+        self.assertLess(length, len(buffer))
         process = subprocess.run(
-            [str(EXECUTABLE), "--check", "--json", "--t3-home", str(t3)],
+            [str(EXECUTABLE), "--check", "--json", "--t3-home", buffer.value],
             capture_output=True, encoding="utf-8-sig", timeout=30,
         )
         result = json.loads(process.stdout)
-        matches = [target for target in result["targets"] if target["path"] == str(active)]
-        self.assertEqual(len(matches), 1)
+        # .NET expands Windows 8.3 paths; compare the actual file, not its spelling.
+        matches = [
+            target for target in result["targets"]
+            if target["path"] and pathlib.Path(target["path"]).samefile(active)
+        ]
+        self.assertEqual(len(matches), 1, result)
         self.assertEqual(matches[0]["status"], "stock")
         self.assertEqual(active.read_bytes(), self.original)
 
