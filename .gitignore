@@ -1,0 +1,15 @@
+# Build and release outputs
+*.exe
+*.zip
+*.sha256
+SHA256SUMS.txt
+
+# Local validation reports and backups
+validation.json
+*.bak
+*.tmp
+backups/
+
+# Python
+__pycache__/
+*.py[cod]

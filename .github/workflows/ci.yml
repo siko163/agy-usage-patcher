@@ -1,0 +1,29 @@
+name: Windows build and tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Build executable
+        shell: cmd
+        run: source\build.cmd
+      - name: Run tests on synthetic binaries
+        run: python -B -m unittest discover -s tests -v
+      - name: Upload executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: AgyUsagePatcher-windows-x64
+          path: AgyUsagePatcher.exe
+          if-no-files-found: error
